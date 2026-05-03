@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SmartNote</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#0f0f11;--surface:#18181c;--surface2:#22222a;--border:#2e2e38;
+    --text:#f0eff4;--muted:#888;--accent:#7c6af7;--accent2:#a594f9;
+    --green:#22c55e;--red:#ef4444;--amber:#f59e0b;
+    --radius:12px;--radius-sm:8px;
+  }
+  body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column}
+
+  /* HEADER */
+  header{display:flex;align-items:center;justify-content:space-between;padding:16px 24px;border-bottom:1px solid var(--border);background:var(--surface)}
+  .logo{display:flex;align-items:center;gap:10px}
+  .logo-icon{width:32px;height:32px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center}
+  .logo-icon svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2}
+  .logo-name{font-family:'DM Serif Display',serif;font-size:20px;color:var(--text)}
+  .logo-name span{color:var(--accent2)}
+  .header-right{display:flex;gap:8px;align-items:center}
+  .btn{padding:8px 16px;border-radius:var(--radius-sm);font-size:13px;font-weight:500;cursor:pointer;border:none;transition:all .15s}
+  .btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border)}
+  .btn-ghost:hover{background:var(--surface2);color:var(--text)}
+  .btn-primary{background:var(--accent);color:#fff}
+  .btn-primary:hover{background:var(--accent2)}
+  .btn-danger{background:transparent;color:var(--red);border:1px solid var(--red)}
+  .btn-danger:hover{background:rgba(239,68,68,.1)}
+
+  /* LAYOUT */
+  .app{display:flex;flex:1;overflow:hidden;height:calc(100vh - 57px)}
+
+  /* SIDEBAR */
+  aside{width:260px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0}
+  .sidebar-top{padding:14px;border-bottom:1px solid var(--border)}
+  .search-box{display:flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 12px}
+  .search-box input{background:none;border:none;outline:none;color:var(--text);font-size:13px;width:100%}
+  .search-box input::placeholder{color:var(--muted)}
+  .sidebar-notes{flex:1;overflow-y:auto;padding:8px}
+  .note-item{padding:10px 12px;border-radius:var(--radius-sm);cursor:pointer;border:1px solid transparent;margin-bottom:4px;transition:all .15s}
+  .note-item:hover{background:var(--surface2)}
+  .note-item.active{background:var(--surface2);border-color:var(--accent)}
+  .note-item-title{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:3px}
+  .note-item-meta{font-size:11px;color:var(--muted)}
+  .note-item-tag{display:inline-block;font-size:10px;padding:2px 6px;border-radius:4px;margin-top:4px;font-weight:500}
+  .tag-lecture{background:rgba(124,106,247,.2);color:var(--accent2)}
+  .tag-summary{background:rgba(34,197,94,.15);color:var(--green)}
+  .new-note-btn{margin:12px;padding:10px;border-radius:var(--radius-sm);background:transparent;border:1px dashed var(--border);color:var(--muted);font-size:13px;cursor:pointer;transition:all .15s;font-family:inherit}
+  .new-note-btn:hover{border-color:var(--accent);color:var(--accent2);background:rgba(124,106,247,.05)}
+
+  /* EDITOR */
+  .editor-area{flex:1;display:flex;flex-direction:column;overflow:hidden}
+  .editor-toolbar{padding:12px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:var(--surface)}
+  .tool-sep{width:1px;height:20px;background:var(--border)}
+  .toolbar-btn{background:none;border:none;color:var(--muted);cursor:pointer;padding:5px 9px;border-radius:6px;font-size:13px;transition:all .12s;line-height:1}
+  .toolbar-btn:hover{background:var(--surface2);color:var(--text)}
+  .toolbar-btn.active{background:var(--accent);color:#fff}
+  .subject-input{background:none;border:none;outline:none;color:var(--muted);font-size:13px;flex:1;font-family:inherit}
+  .subject-input::placeholder{color:var(--border)}
+
+  /* NOTE TITLE */
+  .note-title-wrap{padding:20px 24px 10px}
+  .note-title{width:100%;background:none;border:none;outline:none;font-family:'DM Serif Display',serif;font-size:28px;color:var(--text);resize:none;line-height:1.3}
+  .note-title::placeholder{color:var(--border)}
+
+  /* CONTENTEDITABLE BODY */
+  .note-body{
+    flex:1;
+    margin:0 24px 0;
+    padding:4px 0 24px;
+    background:none;
+    border:none;
+    outline:none;
+    font-size:15px;
+    color:var(--text);
+    line-height:1.8;
+    font-family:'DM Sans',sans-serif;
+    overflow-y:auto;
+    min-height:100px;
+  }
+  .note-body:empty:before{
+    content:attr(data-placeholder);
+    color:var(--muted);
+    opacity:.5;
+    pointer-events:none;
+  }
+  .note-body b, .note-body strong{font-weight:700;color:var(--text)}
+  .note-body i, .note-body em{font-style:italic}
+  .note-body u{text-decoration:underline}
+
+  .word-count{padding:8px 24px;font-size:11px;color:var(--muted);border-top:1px solid var(--border)}
+
+  /* AI PANEL */
+  .ai-panel{width:340px;background:var(--surface);border-left:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0}
+  .ai-header{padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+  .ai-title{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500}
+  .ai-dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:pulse 2s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+  .ai-tabs{display:flex;gap:4px;padding:10px 12px;border-bottom:1px solid var(--border)}
+  .ai-tab{flex:1;padding:7px;border-radius:6px;font-size:12px;font-weight:500;cursor:pointer;border:none;background:none;color:var(--muted);transition:all .15s;font-family:inherit}
+  .ai-tab.active{background:var(--accent);color:#fff}
+  .ai-content{flex:1;overflow-y:auto;padding:14px}
+  .ai-placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:12px;color:var(--muted);text-align:center}
+  .ai-placeholder p{font-size:13px;line-height:1.6;max-width:220px}
+  .summary-block{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:12px}
+  .summary-block h4{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:8px}
+  .summary-block p{font-size:13px;line-height:1.7;color:var(--text)}
+  .key-point{display:flex;gap:8px;margin-bottom:8px;align-items:flex-start}
+  .key-point-dot{width:5px;height:5px;border-radius:50%;background:var(--accent2);margin-top:7px;flex-shrink:0}
+  .key-point p{font-size:13px;line-height:1.6;color:var(--text)}
+  .ai-actions{padding:12px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:6px}
+  .ai-action-btn{padding:10px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-size:13px;cursor:pointer;text-align:left;transition:all .15s;font-family:inherit}
+  .ai-action-btn:hover{border-color:var(--accent);color:var(--accent2)}
+  .loading-bar{height:3px;background:var(--border);border-radius:2px;overflow:hidden;margin-bottom:12px}
+  .loading-bar-inner{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:2px;animation:loading 1.5s ease-in-out infinite}
+  @keyframes loading{0%{width:0;margin-left:0}50%{width:60%;margin-left:20%}100%{width:0;margin-left:100%}}
+  .flashcard{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:10px}
+  .flashcard-q{font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:500;text-transform:uppercase;letter-spacing:.04em}
+  .flashcard-a{font-size:13px;color:var(--text);line-height:1.6;display:none}
+  .flashcard-toggle{font-size:11px;color:var(--accent2);cursor:pointer;margin-top:8px;background:none;border:none;font-family:inherit;padding:0}
+  .empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:16px;text-align:center;padding:40px}
+  .empty-icon{width:56px;height:56px;border-radius:16px;background:var(--surface2);display:flex;align-items:center;justify-content:center;border:1px solid var(--border)}
+  .empty-icon svg{width:28px;height:28px;stroke:var(--muted);fill:none;stroke-width:1.5}
+  .empty-state h3{font-size:16px;font-weight:500}
+  .empty-state p{font-size:13px;color:var(--muted);line-height:1.6;max-width:260px}
+  .status-bar{display:flex;align-items:center;gap:6px;font-size:11px;padding:4px 8px;border-radius:6px}
+  .status-bar.saved{color:var(--green)}
+  .status-bar.saving{color:var(--amber)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24"><path d="M12 3H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18 2l4 4-10 10H8v-4L18 2z"/></svg>
+    </div>
+    <div class="logo-name">Smart<span>Note</span></div>
+  </div>
+  <div class="header-right">
+    <div class="status-bar saved" id="statusBar">✓ Saved</div>
+    <button class="btn btn-primary" onclick="triggerSummarize()">✦ Summarize with AI</button>
+  </div>
+</header>
+
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside>
+    <div class="sidebar-top">
+      <div class="search-box">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="text" placeholder="Search notes..." id="searchInput" oninput="filterNotes()"/>
+      </div>
+    </div>
+    <div class="sidebar-notes" id="notesList"></div>
+    <button class="new-note-btn" onclick="createNote()">+ New Note</button>
+  </aside>
+
+  <!-- EDITOR -->
+  <div class="editor-area" id="editorArea">
+    <div class="editor-toolbar">
+      <button class="toolbar-btn" id="btn-bold" onmousedown="event.preventDefault();formatText('bold')" title="Bold"><b>B</b></button>
+      <button class="toolbar-btn" id="btn-italic" onmousedown="event.preventDefault();formatText('italic')" title="Italic"><i>I</i></button>
+      <button class="toolbar-btn" id="btn-underline" onmousedown="event.preventDefault();formatText('underline')" title="Underline"><u>U</u></button>
+      <div class="tool-sep"></div>
+      <input class="subject-input" type="text" placeholder="Subject / Course..." id="subjectInput" oninput="updateSubject()"/>
+      <div class="tool-sep"></div>
+      <button class="btn btn-ghost btn-danger" onclick="deleteCurrentNote()" style="padding:5px 12px;font-size:12px;">Delete</button>
+    </div>
+    <div id="noteContent" style="flex:1;display:flex;flex-direction:column;overflow:hidden">
+      <div class="empty-state">
+        <div class="empty-icon">
+          <svg viewBox="0 0 24 24"><path d="M12 3H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18 2l4 4-10 10H8v-4L18 2z"/></svg>
+        </div>
+        <h3>Select or Create a Note</h3>
+        <p>Choose a note from the sidebar, or click "New Note" to start capturing your lecture.</p>
+        <button class="btn btn-primary" onclick="createNote()" style="margin-top:8px">+ New Note</button>
+      </div>
+    </div>
+    <div class="word-count" id="wordCount" style="display:none">0 words · 0 characters</div>
+  </div>
+
+  <!-- AI PANEL -->
+  <div class="ai-panel">
+    <div class="ai-header">
+      <div class="ai-title">
+        <div class="ai-dot"></div>
+        AI Assistant
+      </div>
+      <span style="font-size:11px;color:var(--muted)">Powered by OpenRouter</span>
+    </div>
+    <div class="ai-tabs">
+      <button class="ai-tab active" onclick="switchTab('summary', this)">Summary</button>
+      <button class="ai-tab" onclick="switchTab('keypoints', this)">Key Points</button>
+      <button class="ai-tab" onclick="switchTab('flashcards', this)">Flashcards</button>
+    </div>
+    <div class="ai-content" id="aiContent">
+      <div class="ai-placeholder">
+        <svg width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" style="color:var(--muted)"><path d="M12 2a10 10 0 110 20A10 10 0 0112 2z"/><path d="M12 16v-4M12 8h.01"/></svg>
+        <p>Write your lecture notes, then click <strong style="color:var(--accent2)">Summarize with AI</strong> to generate insights.</p>
+      </div>
+    </div>
+    <div class="ai-actions">
+      <button class="ai-action-btn" onclick="triggerSummarize()">✦ Generate Summary</button>
+      <button class="ai-action-btn" onclick="triggerKeyPoints()">◈ Extract Key Points</button>
+      <button class="ai-action-btn" onclick="triggerFlashcards()">⊞ Create Flashcards</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// =====================================================
+// CONFIG
+// =====================================================
+const OPENROUTER_API_KEY = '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';
+const AI_MODEL = 'anthropic/claude-3-haiku'; // fast & cheap on OpenRouter
+
+// =====================================================
+// STATE
+// =====================================================
+let notes = [];
+let activeId = null;
+let activeTab = 'summary';
+let aiCache = {};
+
+// =====================================================
+// NOTE MODEL
+// =====================================================
+function makeNote() {
+  return {
+    id: Date.now().toString(),
+    title: 'Untitled Note',
+    bodyHTML: '',
+    subject: '',
+    createdAt: new Date().toISOString()
+  };
+}
+
+// =====================================================
+// RENDER SIDEBAR
+// =====================================================
+function renderSidebar() {
+  const query = document.getElementById('searchInput').value.toLowerCase();
+  const list = document.getElementById('notesList');
+  list.innerHTML = '';
+
+  const filtered = notes.filter(n =>
+    n.title.toLowerCase().includes(query) ||
+    (n.bodyHTML || '').replace(/<[^>]+>/g,'').toLowerCase().includes(query) ||
+    (n.subject || '').toLowerCase().includes(query)
+  );
+
+  if (filtered.length === 0) {
+    list.innerHTML = '<p style="text-align:center;color:var(--muted);font-size:12px;padding:20px">No notes found</p>';
+    return;
+  }
+
+  filtered.forEach(note => {
+    const div = document.createElement('div');
+    div.className = 'note-item' + (note.id === activeId ? ' active' : '');
+    const date = new Date(note.createdAt).toLocaleDateString('en-US', {month:'short', day:'numeric'});
+    const plainText = (note.bodyHTML || '').replace(/<[^>]+>/g, '');
+    const preview = plainText.slice(0, 50).replace(/\n/g, ' ') || 'No content yet...';
+    div.innerHTML = `
+      <div class="note-item-title">${note.title}</div>
+      <div class="note-item-meta">${date} · ${note.subject || 'No subject'}</div>
+      <div class="note-item-meta" style="margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${preview}</div>
+      ${aiCache[note.id]?.summary ? '<span class="note-item-tag tag-summary">✦ AI Summary</span>' : '<span class="note-item-tag tag-lecture">Lecture</span>'}
+    `;
+    div.onclick = () => openNote(note.id);
+    list.appendChild(div);
+  });
+}
+
+// =====================================================
+// CREATE NOTE
+// =====================================================
+function createNote() {
+  const note = makeNote();
+  notes.unshift(note);
+  openNote(note.id);
+  save();
+}
+
+// =====================================================
+// OPEN NOTE — uses contenteditable div for rich text
+// =====================================================
+function openNote(id) {
+  activeId = id;
+  const note = notes.find(n => n.id === id);
+  if (!note) return;
+
+  document.getElementById('noteContent').innerHTML = `
+    <div class="note-title-wrap">
+      <textarea class="note-title" id="noteTitleInput" rows="1" placeholder="Lecture title..."
+        oninput="updateTitle()">${note.title === 'Untitled Note' ? '' : note.title}</textarea>
+    </div>
+    <div
+      class="note-body"
+      id="noteBodyInput"
+      contenteditable="true"
+      data-placeholder="Start typing your lecture notes here...&#10;&#10;Tip: Select text and use B / I / U buttons to format."
+    ></div>
+  `;
+
+  // Set innerHTML safely
+  const bodyEl = document.getElementById('noteBodyInput');
+  bodyEl.innerHTML = note.bodyHTML || '';
+
+  // Events
+  bodyEl.addEventListener('input', updateBody);
+  bodyEl.addEventListener('keyup', updateFormatState);
+  bodyEl.addEventListener('mouseup', updateFormatState);
+
+  document.getElementById('subjectInput').value = note.subject || '';
+  document.getElementById('wordCount').style.display = 'flex';
+  updateWordCount(bodyEl.innerText || '');
+  renderSidebar();
+  renderAI();
+}
+
+// =====================================================
+// FORMAT TEXT — works on contenteditable
+// =====================================================
+function formatText(cmd) {
+  const bodyEl = document.getElementById('noteBodyInput');
+  if (!bodyEl) return;
+  bodyEl.focus();
+  document.execCommand(cmd, false, null);
+  updateBody();
+  updateFormatState();
+}
+
+// Keep toolbar buttons visually in sync with cursor state
+function updateFormatState() {
+  ['bold','italic','underline'].forEach(cmd => {
+    const active = document.queryCommandState(cmd);
+    const btn = document.getElementById('btn-' + cmd);
+    if (btn) btn.classList.toggle('active', active);
+  });
+}
+
+// =====================================================
+// UPDATE HANDLERS
+// =====================================================
+function updateTitle() {
+  const note = notes.find(n => n.id === activeId);
+  if (!note) return;
+  const val = document.getElementById('noteTitleInput').value.trim();
+  note.title = val || 'Untitled Note';
+  setStatus('saving');
+  debounceSave();
+  renderSidebar();
+}
+
+function updateBody() {
+  const note = notes.find(n => n.id === activeId);
+  if (!note) return;
+  const bodyEl = document.getElementById('noteBodyInput');
+  note.bodyHTML = bodyEl.innerHTML;
+  updateWordCount(bodyEl.innerText || '');
+  setStatus('saving');
+  debounceSave();
+}
+
+function updateSubject() {
+  const note = notes.find(n => n.id === activeId);
+  if (!note) return;
+  note.subject = document.getElementById('subjectInput').value;
+  debounceSave();
+}
+
+function updateWordCount(text) {
+  const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+  document.getElementById('wordCount').textContent = `${words} word${words!==1?'s':''} · ${text.length} characters`;
+}
+
+// =====================================================
+// DELETE NOTE
+// =====================================================
+function deleteCurrentNote() {
+  if (!activeId) return;
+  if (!confirm('Delete this note?')) return;
+  notes = notes.filter(n => n.id !== activeId);
+  delete aiCache[activeId];
+  activeId = null;
+  document.getElementById('noteContent').innerHTML = `<div class="empty-state">
+    <div class="empty-icon"><svg viewBox="0 0 24 24" style="width:28px;height:28px;stroke:var(--muted);fill:none;stroke-width:1.5"><path d="M12 3H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18 2l4 4-10 10H8v-4L18 2z"/></svg></div>
+    <h3>Select or Create a Note</h3>
+    <p>Choose a note from the sidebar, or click "New Note" to start.</p>
+    <button class="btn btn-primary" onclick="createNote()" style="margin-top:8px">+ New Note</button>
+  </div>`;
+  document.getElementById('wordCount').style.display = 'none';
+  document.getElementById('subjectInput').value = '';
+  renderSidebar();
+  renderAI();
+  save();
+}
+
+// =====================================================
+// AI PANEL — tabs
+// =====================================================
+function switchTab(tab, btn) {
+  activeTab = tab;
+  document.querySelectorAll('.ai-tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  renderAI();
+}
+
+function renderAI() {
+  const content = document.getElementById('aiContent');
+  if (!activeId) {
+    content.innerHTML = `<div class="ai-placeholder"><p>Open or create a note to use AI features.</p></div>`;
+    return;
+  }
+
+  const cached = aiCache[activeId]?.[activeTab];
+  if (!cached) {
+    content.innerHTML = `<div class="ai-placeholder">
+      <svg width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" style="color:var(--muted)"><path d="M12 2a10 10 0 110 20A10 10 0 0112 2z"/><path d="M12 16v-4M12 8h.01"/></svg>
+      <p>No ${activeTab} yet. Click a button below to generate one.</p>
+    </div>`;
+    return;
+  }
+
+  content.innerHTML = cached;
+}
+
+// =====================================================
+// AI — CALL OPENROUTER
+// =====================================================
+async function callAI(prompt, systemPrompt) {
+  const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${OPENROUTER_API_KEY}`,
+      'HTTP-Referer': window.location.href,
+      'X-Title': 'SmartNote'
+    },
+    body: JSON.stringify({
+      model: AI_MODEL,
+      max_tokens: 1200,
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: prompt }
+      ]
+    })
+  });
+
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error?.message || `API error ${response.status}`);
+  return data.choices[0].message.content;
+}
+
+// Helper to get plain text from the note body
+function getNoteText(note) {
+  const tmp = document.createElement('div');
+  tmp.innerHTML = note.bodyHTML || '';
+  return tmp.innerText || tmp.textContent || '';
+}
+
+// =====================================================
+// AI LOADING STATE
+// =====================================================
+function setAILoading(message) {
+  document.getElementById('aiContent').innerHTML = `
+    <div class="loading-bar"><div class="loading-bar-inner"></div></div>
+    <p style="font-size:13px;color:var(--muted);text-align:center;padding-top:8px">${message}</p>
+  `;
+}
+
+// =====================================================
+// SUMMARIZE
+// =====================================================
+async function triggerSummarize() {
+  if (!activeId) { alert('Please open a note first.'); return; }
+  const note = notes.find(n => n.id === activeId);
+  const bodyText = getNoteText(note);
+  if (!bodyText.trim()) { alert('Please write some notes first.'); return; }
+
+  activeTab = 'summary';
+  document.querySelectorAll('.ai-tab').forEach((t,i) => t.classList.toggle('active', i===0));
+  setAILoading('Analyzing your notes...');
+
+  try {
+    const result = await callAI(
+      `Here are my lecture notes:\n\n${bodyText}`,
+      `You are a smart academic assistant. Given lecture notes, produce a concise, well-structured summary in 2-3 paragraphs. Focus on core concepts and main arguments. Return only the summary text, no preamble.`
+    );
+
+    if (!aiCache[activeId]) aiCache[activeId] = {};
+    aiCache[activeId].summary = `
+      <div class="summary-block">
+        <h4>Summary</h4>
+        <p>${result.replace(/\n\n/g,'</p><p style="margin-top:10px">').replace(/\n/g,' ')}</p>
+      </div>
+      <p style="font-size:11px;color:var(--muted);text-align:right">Generated ${new Date().toLocaleTimeString()}</p>
+    `;
+
+    renderAI();
+    renderSidebar();
+    save();
+  } catch (e) {
+    document.getElementById('aiContent').innerHTML = `<p style="color:var(--red);font-size:13px;padding:10px">⚠ Error: ${e.message}</p>`;
+  }
+}
+
+// =====================================================
+// KEY POINTS
+// =====================================================
+async function triggerKeyPoints() {
+  if (!activeId) { alert('Please open a note first.'); return; }
+  const note = notes.find(n => n.id === activeId);
+  const bodyText = getNoteText(note);
+  if (!bodyText.trim()) { alert('Please write some notes first.'); return; }
+
+  activeTab = 'keypoints';
+  document.querySelectorAll('.ai-tab').forEach((t,i) => t.classList.toggle('active', i===1));
+  setAILoading('Extracting key points...');
+
+  try {
+    const result = await callAI(
+      `Lecture notes:\n\n${bodyText}`,
+      `You are an academic assistant. Extract exactly 5-8 key points from the lecture notes. Return ONLY a JSON array of strings, like: ["Point one", "Point two"]. No other text, no markdown backticks.`
+    );
+
+    const cleaned = result.replace(/```json|```/g, '').trim();
+    const points = JSON.parse(cleaned);
+
+    if (!aiCache[activeId]) aiCache[activeId] = {};
+    aiCache[activeId].keypoints = `
+      <div class="summary-block">
+        <h4>Key Points</h4>
+        ${points.map(p => `
+          <div class="key-point">
+            <div class="key-point-dot"></div>
+            <p>${p}</p>
+          </div>
+        `).join('')}
+      </div>
+      <p style="font-size:11px;color:var(--muted);text-align:right">Generated ${new Date().toLocaleTimeString()}</p>
+    `;
+
+    renderAI();
+    save();
+  } catch (e) {
+    document.getElementById('aiContent').innerHTML = `<p style="color:var(--red);font-size:13px;padding:10px">⚠ Error: ${e.message}</p>`;
+  }
+}
+
+// =====================================================
+// FLASHCARDS
+// =====================================================
+async function triggerFlashcards() {
+  if (!activeId) { alert('Please open a note first.'); return; }
+  const note = notes.find(n => n.id === activeId);
+  const bodyText = getNoteText(note);
+  if (!bodyText.trim()) { alert('Please write some notes first.'); return; }
+
+  activeTab = 'flashcards';
+  document.querySelectorAll('.ai-tab').forEach((t,i) => t.classList.toggle('active', i===2));
+  setAILoading('Creating flashcards...');
+
+  try {
+    const result = await callAI(
+      `Lecture notes:\n\n${bodyText}`,
+      `You are a study assistant. Generate 4-6 flashcard pairs from the notes. Return ONLY a JSON array of objects: [{"q":"Question?","a":"Answer"}]. No other text, no markdown backticks.`
+    );
+
+    const cleaned = result.replace(/```json|```/g, '').trim();
+    const cards = JSON.parse(cleaned);
+
+    if (!aiCache[activeId]) aiCache[activeId] = {};
+    aiCache[activeId].flashcards = `
+      <div style="margin-bottom:8px">
+        <p style="font-size:12px;color:var(--muted)">Click "Reveal" to see each answer</p>
+      </div>
+      ${cards.map((card, i) => `
+        <div class="flashcard">
+          <div class="flashcard-q">Question ${i+1}</div>
+          <p style="font-size:13px;font-weight:500;line-height:1.5">${card.q}</p>
+          <div class="flashcard-a" id="fc-ans-${i}">${card.a}</div>
+          <button class="flashcard-toggle" onclick="toggleCard(${i})">Reveal answer ▾</button>
+        </div>
+      `).join('')}
+    `;
+
+    renderAI();
+    save();
+  } catch (e) {
+    document.getElementById('aiContent').innerHTML = `<p style="color:var(--red);font-size:13px;padding:10px">⚠ Error: ${e.message}</p>`;
+  }
+}
+
+// =====================================================
+// TOGGLE FLASHCARD
+// =====================================================
+function toggleCard(i) {
+  const ans = document.getElementById('fc-ans-' + i);
+  const btn = ans.nextElementSibling;
+  if (ans.style.display === 'block') {
+    ans.style.display = 'none';
+    btn.textContent = 'Reveal answer ▾';
+  } else {
+    ans.style.display = 'block';
+    btn.textContent = 'Hide answer ▴';
+  }
+}
+
+// =====================================================
+// SEARCH
+// =====================================================
+function filterNotes() { renderSidebar(); }
+
+// =====================================================
+// STATUS
+// =====================================================
+function setStatus(status) {
+  const bar = document.getElementById('statusBar');
+  if (status === 'saving') {
+    bar.className = 'status-bar saving';
+    bar.textContent = '● Saving...';
+  } else {
+    bar.className = 'status-bar saved';
+    bar.textContent = '✓ Saved';
+  }
+}
+
+// =====================================================
+// PERSISTENCE
+// =====================================================
+let saveTimer;
+function debounceSave() {
+  setStatus('saving');
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => { save(); setStatus('saved'); }, 800);
+}
+
+function save() {
+  localStorage.setItem('smartnote_notes', JSON.stringify(notes));
+  localStorage.setItem('smartnote_cache', JSON.stringify(aiCache));
+}
+
+function load() {
+  try {
+    const saved = localStorage.getItem('smartnote_notes');
+    if (saved) notes = JSON.parse(saved);
+    const cached = localStorage.getItem('smartnote_cache');
+    if (cached) aiCache = JSON.parse(cached);
+  } catch(e) { notes = []; aiCache = {}; }
+}
+
+// =====================================================
+// INIT
+// =====================================================
+load();
+renderSidebar();
+
+if (notes.length > 0) {
+  openNote(notes[0].id);
+} else {
+  const welcome = makeNote();
+  welcome.title = 'Welcome to SmartNote!';
+  welcome.subject = 'Getting Started';
+  welcome.bodyHTML = `<p>SmartNote helps you capture and understand your lecture notes using AI.</p><p><br></p><p><strong>How to use:</strong></p><p>1. Type or paste your lecture notes in this editor</p><p>2. Select text and use <strong>B</strong> / <em>I</em> / <u>U</u> buttons to format</p><p>3. Click "Summarize with AI" to generate AI insights</p><p>4. Switch between Summary, Key Points, and Flashcards in the AI panel</p><p><br></p><p>Try it now — write some lecture notes about any topic, then hit the button!</p>`;
+  notes.push(welcome);
+  save();
+  openNote(welcome.id);
+}
+</script>
+</body>
+</html>
